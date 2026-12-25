@@ -54,6 +54,10 @@ Python 3.9 / kafka-python / elasticsearch 8.15.1 / psycopg2 / Flask / pytest / J
 
 `tcpdump -i any -nn -U` 共享 minikube 网络栈：抓到三次握手 `[S] → [S.] → [.]`、HTTP `[P.]`、FIN `[F.]`，以及连无监听端口时的 `[R.] win 0`（即 Connection refused 的报文级本质）。报文同时显示 NodePort 的 iptables DNAT：30007 → PodIP:5000 → 回程改回 127.0.0.1。
 
+![三次握手、HTTP 200 与 FIN 挥手（tcpdump/Wireshark）](docs/handshake.png)
+
+![Connection refused 的 RST, ACK 报文](docs/rst.png)
+
 ## 排障记录
 
 | 现象 | 根因 | 修复 |
@@ -64,3 +68,4 @@ Python 3.9 / kafka-python / elasticsearch 8.15.1 / psycopg2 / Flask / pytest / J
 | patch 后容器 panic | merge patch 冲掉 requests 与 /tmp 挂载 | 改用 JSON patch 只改两个字段 |
 | HPA `<unknown>/50%` | 未声明 resources.requests.cpu | 补 cpu=100m |
 | pcap 0 字节 | DNAT 后端口变 5000，过滤条件匹配不到 | 放宽过滤 + -U 立即落盘 |
+
