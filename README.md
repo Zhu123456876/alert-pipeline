@@ -1,4 +1,4 @@
-﻿# 安全告警日志链路 alert-pipeline
+# 安全告警日志链路 alert-pipeline
 
 面向测试开发岗位的端到端实践项目：模拟安全设备告警日志的采集、清洗、存储、检索与质量验证全链路。
 
@@ -58,6 +58,22 @@ Python 3.9 / kafka-python / elasticsearch 8.15.1 / psycopg2 / Flask / pytest / J
 
 ![Connection refused 的 RST, ACK 报文](docs/rst.png)
 
+## openGauss 双写与一致性校验
+
+在原有 PostgreSQL 存储之外，新增一路 openGauss 写入，验证同一批 Kafka 消息在两种数据库落地结果是否一致。
+
+启动命令：`docker run --name opengauss --privileged=true -d -e "GS_PASSWORD=Secretpassword@123" -p 5433:5432 enmotech/opengauss:latest`，容器内用 `gsql -d postgres -p 5432 -c "SELECT 1;"` 验证（宿主机 5433 → 容器 5432）。
+
+`consumer_og.py` 复用 `validate()` 的脏数据判定，换消费组 `alert-etl-og-v1` 配合 `auto_offset_reset="earliest"` 从头重放 topic，写入 openGauss 的 `alerts` 表；**不改动 ES 索引**，让 ES 已有的 200 条文档成为独立基准。
+
+| 校验项 | 结果 |
+| --- | --- |
+| ES / openGauss 记录数 | 200 / 200 |
+| `alert_id` 差集 | 0 |
+| `dirty` / `dirty_reason` 不一致 | 0 |
+| openGauss 脏数据 | 10 条（`invalid_level 4`、`invalid_timestamp 2`、`missing_src_ip 2`、`invalid_src_ip 2`） |
+
+按 `_id` / `alert_id` 逐条比对后输出 `CONSISTENT`，即两条独立 ETL 链路对同一数据源的判定完全一致。
 ## 排障记录
 
 | 现象 | 根因 | 修复 |
