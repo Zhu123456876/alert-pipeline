@@ -74,6 +74,9 @@ Python 3.9 / kafka-python / elasticsearch 8.15.1 / psycopg2 / Flask / pytest / J
 | openGauss 脏数据 | 10 条（`invalid_level 4`、`invalid_timestamp 2`、`missing_src_ip 2`、`invalid_src_ip 2`） |
 
 按 `_id` / `alert_id` 逐条比对后输出 `CONSISTENT`，即两条独立 ETL 链路对同一数据源的判定完全一致。
+
+复现校验：`python compare_consistency.py` 按 `_id` 与 `alert_id` 逐条比对 ES 与 openGauss，正常输出 `CONSISTENT`；`python neg_check.py` 先删 openGauss 一条，应输出 `MISMATCH`，插回后恢复 `CONSISTENT`，用于验证比对脚本本身有效。
+
 ## 排障记录
 
 | 现象 | 根因 | 修复 |
